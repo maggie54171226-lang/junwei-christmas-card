@@ -188,9 +188,19 @@
     border-radius:999px;font-family:inherit;font-size:16.5px;font-weight:900;cursor:pointer;padding:12px 6px;min-height:50px}
   .swap-link:active{background:#fdf0d2;border-color:#d9a93f}
   body.open .swap-link{display:none}
-  .veil{position:fixed;inset:0;background:rgba(3,14,9,.68);backdrop-filter:blur(3px);
+  /* No backdrop blur here: blurring over the constantly repainting canvas
+     starved the phone GPU and made typing in the form lag. */
+  .veil{position:fixed;inset:0;background:rgba(3,14,9,.8);
     display:none;align-items:flex-end;justify-content:center;z-index:30}
   .veil.show{display:flex}
+  /* While the name form is open, freeze the decorative CSS animations so
+     the keyboard / IME gets the phone's full attention. The canvas loop
+     pauses itself in JS for the same reason. Everything resumes on close. */
+  body.form-open .aurora,body.form-open .halo,body.form-open .rays,
+  body.form-open .santa,body.form-open .santa svg,body.form-open .book,
+  body.form-open .bulb,body.form-open .treat,body.form-open .cover-front::after,
+  body.form-open #muteBtn.playing,body.form-open #soundHint.show{
+    animation-play-state:paused!important}
   .sheet{background:#fffaf0;color:#22392c;width:min(96vw,480px);max-height:92dvh;overflow:auto;
     border-radius:22px 22px 0 0;padding:24px 22px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
     animation:rise .35s cubic-bezier(.2,.9,.3,1)}
@@ -1052,8 +1062,19 @@
     applyCard();
     lineBtn.href="https://line.me/R/msg/text/?"+encodeURIComponent(shareText());
   }
+  var pendingResize=false;
+  function hideForm(){
+    veil.classList.remove("show");
+    document.body.classList.remove("form-open");
+    if(pendingResize){
+      pendingResize=false;
+      resizeBg();
+      if(document.body.classList.contains("open")){ resizeTree(); buildName(); }
+    }
+  }
   function showForm(){
     apply(); readForm(); copied.classList.remove("show"); veil.classList.add("show");
+    document.body.classList.add("form-open");
     /* Only auto-focus with a mouse: on a phone the keyboard would cover
        the send buttons, which made sending look unresponsive. */
     if(window.matchMedia("(pointer: fine)").matches)
@@ -1061,9 +1082,9 @@
   }
   $("sendBtn").addEventListener("click",showForm);
   $("swapBtn").addEventListener("click",showForm);
-  $("cancelBtn").addEventListener("click",function(){ veil.classList.remove("show"); });
-  veil.addEventListener("click",function(e){ if(e.target===veil) veil.classList.remove("show"); });
-  document.addEventListener("keydown",function(e){ if(e.key==="Escape") veil.classList.remove("show"); });
+  $("cancelBtn").addEventListener("click",hideForm);
+  veil.addEventListener("click",function(e){ if(e.target===veil) hideForm(); });
+  document.addEventListener("keydown",function(e){ if(e.key==="Escape") hideForm(); });
   [els.fTo,els.fMsg,els.fFrom].forEach(function(input){
     input.addEventListener("input",readForm);
   });
@@ -1074,7 +1095,7 @@
   });
   lineBtn.addEventListener("click",readForm);
   $("sendForm").addEventListener("submit",function(e){
-    e.preventDefault(); readForm(); veil.classList.remove("show");
+    e.preventDefault(); readForm(); hideForm();
     startMusic();
     closeCard(true);
     setTimeout(openCard,520);
@@ -1104,13 +1125,23 @@
   window.addEventListener("resize",function(){
     clearTimeout(rzT);
     rzT=setTimeout(function(){
+      /* The phone keyboard opening/closing fires resize; rebuilding the
+         canvases mid-typing caused a visible hitch, so defer it until
+         the form closes (hideForm applies it). */
+      if(document.body.classList.contains("form-open")){ pendingResize=true; return; }
       resizeBg();
       if(document.body.classList.contains("open")){ resizeTree(); buildName(); }
     },180);
   });
   function tick(t){
-    drawBg(t);
-    if(document.body.classList.contains("open")){ drawName(t); drawTree(t); }
+    /* Freeze all canvas painting while the name form is open: the snow,
+       fireworks, particle name and tree redraws (full-screen, with shadow
+       blur) were competing with the keyboard and made typing lag.
+       The last frame stays up behind the form; motion resumes on close. */
+    if(!document.body.classList.contains("form-open")){
+      drawBg(t);
+      if(document.body.classList.contains("open")){ drawName(t); drawTree(t); }
+    }
     requestAnimationFrame(tick);
   }
   requestAnimationFrame(tick);
