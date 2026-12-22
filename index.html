@@ -184,8 +184,9 @@
   .ghost-btn{flex:1;border:2px solid rgba(255,233,168,.75);background:rgba(255,250,240,.96);color:#2c4a3a;border-radius:999px;
     font-family:inherit;font-size:16.5px;font-weight:900;padding:12px 6px;cursor:pointer;min-height:50px}
   .ghost-btn:active{background:#fdf0d2}
-  .swap-link{display:inline-block;margin-top:11px;background:none;border:none;font-family:inherit;
-    font-size:15px;font-weight:700;color:#2c4a3a;text-decoration:underline;cursor:pointer;padding:6px 10px;min-height:36px}
+  .swap-link{display:block;width:100%;margin-top:10px;border:2px solid #9db3a5;background:#fff;color:#2c4a3a;
+    border-radius:999px;font-family:inherit;font-size:16.5px;font-weight:900;cursor:pointer;padding:12px 6px;min-height:50px}
+  .swap-link:active{background:#fdf0d2;border-color:#d9a93f}
   body.open .swap-link{display:none}
   .veil{position:fixed;inset:0;background:rgba(3,14,9,.68);backdrop-filter:blur(3px);
     display:none;align-items:flex-end;justify-content:center;z-index:30}
@@ -206,11 +207,16 @@
     font-size:15px;font-weight:700;padding:10px 14px;cursor:pointer;min-height:44px}
   .chip:active{background:#fdf0d2;border-color:#d9a93f}
   .sheet .fine{margin:16px 0 0;font-size:14px;line-height:1.7;color:#7a8a7f}
-  .sheet .actions{display:flex;gap:10px;margin-top:20px}
-  .sheet .actions .ghost-btn{flex:0 0 32%;border-color:#9db3a5;background:#fff}
-  .sheet .actions .big-btn{margin-top:0;flex:1}
-  .sheet .row-btns{display:flex}
+  .send-actions{position:sticky;bottom:-1px;background:#fffaf0;margin-top:18px;padding:14px 0 6px;
+    box-shadow:0 -14px 20px -14px rgba(34,57,44,.35)}
+  .send-actions .big-btn{margin-top:0}
+  .line-btn{display:block;text-align:center;text-decoration:none;border-color:#0a7a3d;
+    background:linear-gradient(180deg,#1ed760,#06c755);color:#fff;box-shadow:0 4px 0 #0a7a3d}
+  .line-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0a7a3d}
+  .sheet .row-btns{display:flex;margin-top:10px}
   .sheet .row-btns .ghost-btn{border-color:#9db3a5;background:#fff}
+  .cancel-link{display:block;width:100%;margin-top:8px;background:none;border:none;font-family:inherit;
+    font-size:15.5px;font-weight:700;color:#5b6f62;text-decoration:underline;cursor:pointer;padding:10px;min-height:44px}
   .copied{display:none;margin-top:12px;text-align:center;font-size:15px;font-weight:700;color:#0e7a45}
   .copied.show{display:block}
   @media (prefers-reduced-motion:reduce){
@@ -354,14 +360,14 @@
     <button class="big-btn" id="openBtn" type="button">打開卡片 ✦</button>
     <div class="row-btns">
       <button class="ghost-btn" id="againBtn" type="button">再看一次</button>
-      <button class="ghost-btn" id="sendBtn" type="button">送出這張卡片</button>
+      <button class="ghost-btn" id="sendBtn" type="button">換名字・送出</button>
     </div>
-    <button class="swap-link" id="swapBtn" type="button">換成別的名字</button>
+    <button class="swap-link" id="swapBtn" type="button">換名字送給朋友</button>
   </section>
 </main>
 <div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
   <form class="sheet" id="sendForm">
-    <h2 id="sheetTitle">送出這張卡片</h2>
+    <h2 id="sheetTitle">換名字，送出卡片</h2>
     <label for="fTo">送給誰 <span>（最多 10 字）</span></label>
     <input id="fTo" maxlength="10" value="親愛的大家" autocomplete="off">
     <label for="fMsg">想說的一句話 <span>（最多 30 字）</span></label>
@@ -373,15 +379,16 @@
     </div>
     <label for="fFrom">你的名字 <span>（最多 10 字）</span></label>
     <input id="fFrom" maxlength="10" value="玉君" autocomplete="off">
-    <p class="fine">都可以留空。填好後卡片會換成你的名字與祝福，先預覽再送出；祝福文字可以複製下來，貼給想送的人。</p>
-    <div class="actions">
-      <button type="button" class="ghost-btn" id="cancelBtn">取消</button>
-      <button type="submit" class="big-btn">完成預覽</button>
+    <p class="fine">填好名字，按綠色按鈕傳給朋友，對方打開就是你填的名字。</p>
+    <div class="send-actions">
+      <a class="big-btn line-btn" id="lineBtn" href="#" target="_blank" rel="noopener">用 LINE 送出這張卡片</a>
+      <div class="row-btns">
+        <button type="button" class="ghost-btn" id="copyBtn">複製連結＋祝福</button>
+        <button type="submit" class="ghost-btn">先預覽看看</button>
+      </div>
+      <p class="copied" id="copied">已複製！貼到 LINE 或訊息就能送出</p>
+      <button type="button" class="cancel-link" id="cancelBtn">取消</button>
     </div>
-    <div class="row-btns">
-      <button type="button" class="ghost-btn" id="copyBtn">複製祝福文字</button>
-    </div>
-    <p class="copied" id="copied">已複製，貼到 LINE 或訊息就能送出</p>
   </form>
 </div>
 <script>
@@ -415,13 +422,16 @@
   var els = { coverFrom:$("coverFrom"), panelTo:$("panelTo"), panelFrom:$("panelFrom"),
     panelMsg:$("panelMsg"), panelSign:$("panelSign"), leafTo:$("leafTo"),
     fTo:$("fTo"), fMsg:$("fMsg"), fFrom:$("fFrom") };
-  function apply(){
+  function applyCard(){
     els.coverFrom.textContent = state.from || "玉君";
     els.leafTo.textContent = "給 " + (state.to || "親愛的你");
     els.panelTo.textContent = state.to || "親愛的你";
     els.panelFrom.textContent = state.from || "玉君";
     els.panelMsg.textContent = state.msg || "謝謝2026年的陪伴";
     els.panelSign.textContent = state.from || "玉君";
+  }
+  function apply(){
+    applyCard();
     els.fTo.value = state.to; els.fMsg.value = state.msg; els.fFrom.value = state.from;
   }
   apply();
@@ -1019,26 +1029,50 @@
   $("book").addEventListener("click",openCard);
   $("book").addEventListener("keydown",function(e){
     if(e.key==="Enter"||e.key===" "){ e.preventDefault(); openCard(); } });
-  $("againBtn").addEventListener("click",closeCard);
+  $("againBtn").addEventListener("click",function(){ closeCard(false); });
 
-  /* Send / share form */
-  var veil=$("veil"), copied=$("copied");
+  /* Send / share form. The personalized names travel in the link itself
+     (?to=&from=&m=, read back at the top of this script), so the person
+     who opens it sees the names that were typed here. The link points at
+     the owner's public card page, which is the copy recipients open. */
+  var veil=$("veil"), copied=$("copied"), lineBtn=$("lineBtn");
+  var CARD_URL="https://maggie54171226-lang.github.io/junwei-christmas-card/";
+  function cardUrl(){
+    return CARD_URL+"?to="+encodeURIComponent(state.to||"親愛的大家")+
+      "&from="+encodeURIComponent(state.from||"玉君")+
+      "&m="+encodeURIComponent(state.msg||"謝謝2026年的陪伴");
+  }
+  function shareText(){
+    return (state.to||"親愛的大家")+"，Merry Christmas！\n"+
+      (state.msg||"謝謝2026年的陪伴")+"\n君味好食光\n—— "+(state.from||"玉君")+
+      "\n"+cardUrl();
+  }
+  function readForm(){
+    state.to=els.fTo.value.trim(); state.msg=els.fMsg.value.trim(); state.from=els.fFrom.value.trim();
+    applyCard();
+    lineBtn.href="https://line.me/R/msg/text/?"+encodeURIComponent(shareText());
+  }
   function showForm(){
-    apply(); copied.classList.remove("show"); veil.classList.add("show");
-    setTimeout(function(){ els.fTo.focus(); els.fTo.select(); },60);
+    apply(); readForm(); copied.classList.remove("show"); veil.classList.add("show");
+    /* Only auto-focus with a mouse: on a phone the keyboard would cover
+       the send buttons, which made sending look unresponsive. */
+    if(window.matchMedia("(pointer: fine)").matches)
+      setTimeout(function(){ els.fTo.focus(); els.fTo.select(); },60);
   }
   $("sendBtn").addEventListener("click",showForm);
   $("swapBtn").addEventListener("click",showForm);
   $("cancelBtn").addEventListener("click",function(){ veil.classList.remove("show"); });
   veil.addEventListener("click",function(e){ if(e.target===veil) veil.classList.remove("show"); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") veil.classList.remove("show"); });
-  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(chip){
-    chip.addEventListener("click",function(){ els.fMsg.value=chip.getAttribute("data-msg"); });
+  [els.fTo,els.fMsg,els.fFrom].forEach(function(input){
+    input.addEventListener("input",readForm);
   });
-  function readForm(){
-    state.to=els.fTo.value.trim(); state.msg=els.fMsg.value.trim(); state.from=els.fFrom.value.trim();
-    apply();
-  }
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(chip){
+    chip.addEventListener("click",function(){
+      els.fMsg.value=chip.getAttribute("data-msg"); readForm();
+    });
+  });
+  lineBtn.addEventListener("click",readForm);
   $("sendForm").addEventListener("submit",function(e){
     e.preventDefault(); readForm(); veil.classList.remove("show");
     startMusic();
@@ -1047,17 +1081,21 @@
   });
   $("copyBtn").addEventListener("click",function(){
     readForm();
-    var text=(state.to||"親愛的大家")+"，Merry Christmas！\n"+(state.msg||"謝謝2026年的陪伴")+
-      "\n君味好食光\n—— "+(state.from||"玉君");
-    function done(){ copied.classList.add("show"); }
+    var text=shareText();
+    function done(ok){
+      copied.textContent=ok?"已複製！貼到 LINE 或訊息就能送出":"複製失敗，請改按上面的綠色按鈕用 LINE 送出";
+      copied.classList.add("show");
+    }
     if(navigator.clipboard && navigator.clipboard.writeText){
-      navigator.clipboard.writeText(text).then(done,function(){ fallback(); });
+      navigator.clipboard.writeText(text).then(function(){ done(true); },function(){ fallback(); });
     } else fallback();
     function fallback(){
       var ta=document.createElement("textarea"); ta.value=text;
       ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta);
-      ta.select(); try{ document.execCommand("copy"); }catch(e){}
-      document.body.removeChild(ta); done();
+      ta.select();
+      var ok=false;
+      try{ ok=document.execCommand("copy"); }catch(e){}
+      document.body.removeChild(ta); done(ok);
     }
   });
 
