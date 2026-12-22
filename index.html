@@ -188,56 +188,38 @@
     border-radius:999px;font-family:inherit;font-size:16.5px;font-weight:900;cursor:pointer;padding:12px 6px;min-height:50px}
   .swap-link:active{background:#fdf0d2;border-color:#d9a93f}
   body.open .swap-link{display:none}
-  /* No backdrop blur here: blurring over the constantly repainting canvas
-     starved the phone GPU and made typing in the form lag. */
-  /* Top-anchored, sized to the *visual* viewport (JS sets height/top from
-     visualViewport): in LINE's in-app browser the keyboard overlays a
-     bottom sheet and fixed elements do not move up, so the form was
-     hidden behind the keyboard and overlapped it. Sitting at the top of
-     the visible area keeps every field and the send buttons above it. */
-  .veil{position:fixed;left:0;right:0;top:0;height:100dvh;background:rgba(3,14,9,.88);
-    display:none;align-items:flex-start;justify-content:center;z-index:30;
-    padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;overflow:hidden}
-  .veil.show{display:flex}
-  /* Hide (not just pause) everything behind the form while typing: the
-     blurred panel + full-screen canvases were still being composited by
-     LINE's webview on every keystroke. */
+  /* Full-page form: a plain page in normal document flow, not an overlay.
+     The page itself scrolls, so the phone keyboard just pushes content up
+     the way it does on any normal web page. */
+  .formpage{display:none;position:relative;z-index:2;min-height:100dvh;
+    padding:calc(18px + env(safe-area-inset-top,0px)) 14px calc(28px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+  body.form-open{overflow-y:auto;height:auto}
+  body.form-open .formpage{display:block}
+  /* While the form page is up, the card scene is gone entirely (not just
+     covered), so nothing behind it repaints while typing. */
   body.form-open main,body.form-open #bg,body.form-open .aurora,body.form-open .moon,
   body.form-open .rays,body.form-open .halo,body.form-open .santa,
-  body.form-open #muteBtn,body.form-open #soundHint{visibility:hidden!important}
-  /* While the name form is open, freeze the decorative CSS animations so
-     the keyboard / IME gets the phone's full attention. The canvas loop
-     pauses itself in JS for the same reason. Everything resumes on close. */
-  body.form-open .aurora,body.form-open .halo,body.form-open .rays,
-  body.form-open .santa,body.form-open .santa svg,body.form-open .book,
-  body.form-open .bulb,body.form-open .treat,body.form-open .cover-front::after,
-  body.form-open #muteBtn.playing,body.form-open #soundHint.show{
-    animation-play-state:paused!important}
-  .sheet{background:#fffaf0;color:#22392c;width:min(96vw,480px);
-    max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
-    border-radius:22px;padding:18px 20px 14px;
-    animation:rise .3s cubic-bezier(.2,.9,.3,1)}
-  @keyframes rise{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
-  .sheet h2{margin:0;font-size:24px;font-weight:900}
-  .sheet label{display:block;margin:13px 0 6px;font-size:16.5px;font-weight:900}
-  .sheet label span{font-weight:500;color:#7a8a7f;font-size:14px}
-  .sheet input{width:100%;font-family:inherit;font-size:19px;font-weight:500;color:#22392c;
-    padding:11px 14px;border:2px solid #b9c9bd;border-radius:14px;background:#fff;min-height:50px;
-    scroll-margin-top:14px;scroll-margin-bottom:150px}
-  .sheet input:focus{outline:none;border-color:#d9a93f;box-shadow:0 0 0 3px rgba(217,169,63,.3)}
+  body.form-open #muteBtn,body.form-open #soundHint{display:none!important}
+  .form-card{background:#fffaf0;color:#22392c;width:min(100%,480px);margin:0 auto;
+    border-radius:22px;padding:22px 20px 18px;box-shadow:0 18px 40px rgba(0,0,0,.5)}
+  .form-card h2{margin:0;font-size:24px;font-weight:900}
+  .form-card label{display:block;margin:16px 0 6px;font-size:16.5px;font-weight:900}
+  .form-card label span{font-weight:500;color:#7a8a7f;font-size:14px}
+  .form-card input{width:100%;font-family:inherit;font-size:19px;font-weight:500;color:#22392c;
+    padding:11px 14px;border:2px solid #b9c9bd;border-radius:14px;background:#fff;min-height:50px}
+  .form-card input:focus{outline:none;border-color:#d9a93f;box-shadow:0 0 0 3px rgba(217,169,63,.3)}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .chip{border:2px solid #9db3a5;background:#fff;color:#2c4a3a;border-radius:999px;font-family:inherit;
     font-size:15px;font-weight:700;padding:10px 14px;cursor:pointer;min-height:44px}
   .chip:active{background:#fdf0d2;border-color:#d9a93f}
-  .sheet .fine{margin:12px 0 0;font-size:13.5px;line-height:1.6;color:#7a8a7f}
-  .send-actions{position:sticky;bottom:-14px;background:#fffaf0;margin-top:14px;padding:12px 0 8px;
-    box-shadow:0 -14px 20px -14px rgba(34,57,44,.35)}
+  .form-card .fine{margin:14px 0 0;font-size:13.5px;line-height:1.6;color:#7a8a7f}
+  .send-actions{margin-top:18px}
   .send-actions .big-btn{margin-top:0}
   .line-btn{display:block;text-align:center;text-decoration:none;border-color:#0a7a3d;
     background:linear-gradient(180deg,#1ed760,#06c755);color:#fff;box-shadow:0 4px 0 #0a7a3d}
   .line-btn:active{transform:translateY(3px);box-shadow:0 1px 0 #0a7a3d}
-  .sheet .row-btns{display:flex;margin-top:10px}
-  .sheet .row-btns .ghost-btn{border-color:#9db3a5;background:#fff}
+  .form-card .row-btns{display:flex;margin-top:10px}
+  .form-card .row-btns .ghost-btn{border-color:#9db3a5;background:#fff}
   .cancel-link{display:block;width:100%;margin-top:8px;background:none;border:none;font-family:inherit;
     font-size:15.5px;font-weight:700;color:#5b6f62;text-decoration:underline;cursor:pointer;padding:10px;min-height:44px}
   .copied{display:none;margin-top:12px;text-align:center;font-size:15px;font-weight:700;color:#0e7a45}
@@ -388,9 +370,9 @@
     <button class="swap-link" id="swapBtn" type="button">換名字送給朋友</button>
   </section>
 </main>
-<div class="veil" id="veil" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
-  <form class="sheet" id="sendForm">
-    <h2 id="sheetTitle">換名字，送出卡片</h2>
+<section class="formpage" id="formPage" aria-labelledby="formTitle">
+  <form class="form-card" id="sendForm">
+    <h2 id="formTitle">換名字，送出卡片</h2>
     <label for="fTo">送給誰 <span>（最多 10 字）</span></label>
     <input id="fTo" maxlength="10" value="親愛的大家" autocomplete="off">
     <label for="fMsg">想說的一句話 <span>（最多 30 字）</span></label>
@@ -410,10 +392,10 @@
         <button type="submit" class="ghost-btn">先預覽看看</button>
       </div>
       <p class="copied" id="copied">已複製！貼到 LINE 或訊息就能送出</p>
-      <button type="button" class="cancel-link" id="cancelBtn">取消</button>
+      <button type="button" class="cancel-link" id="cancelBtn">回到卡片</button>
     </div>
   </form>
-</div>
+</section>
 <script>
 (function(){
   "use strict";
@@ -1058,7 +1040,7 @@
      (?to=&from=&m=, read back at the top of this script), so the person
      who opens it sees the names that were typed here. The link points at
      the owner's public card page, which is the copy recipients open. */
-  var veil=$("veil"), copied=$("copied"), lineBtn=$("lineBtn");
+  var copied=$("copied"), lineBtn=$("lineBtn");
   var CARD_URL="https://maggie54171226-lang.github.io/junwei-christmas-card/";
   function cardUrl(){
     return CARD_URL+"?to="+encodeURIComponent(state.to||"親愛的大家")+
@@ -1076,25 +1058,9 @@
     lineBtn.href="https://line.me/R/msg/text/?"+encodeURIComponent(shareText());
   }
   var pendingResize=false;
-  /* Keep the veil exactly over the visible area. When LINE's keyboard
-     opens, visualViewport shrinks (and may offset) while 100dvh / fixed
-     positioning do not follow, which left the sheet under the keyboard. */
-  function fitVeil(){
-    if(!veil.classList.contains("show")) return;
-    var vv=window.visualViewport;
-    if(vv){
-      veil.style.height=vv.height+"px";
-      veil.style.top=vv.offsetTop+"px";
-    }
-  }
-  if(window.visualViewport){
-    window.visualViewport.addEventListener("resize",fitVeil);
-    window.visualViewport.addEventListener("scroll",fitVeil);
-  }
   function hideForm(){
-    veil.classList.remove("show");
-    veil.style.height=""; veil.style.top="";
     document.body.classList.remove("form-open");
+    window.scrollTo(0,0);
     if(pendingResize){
       pendingResize=false;
       resizeBg();
@@ -1102,10 +1068,9 @@
     }
   }
   function showForm(){
-    apply(); readForm(); copied.classList.remove("show"); veil.classList.add("show");
+    apply(); readForm(); copied.classList.remove("show");
     document.body.classList.add("form-open");
-    fitVeil();
-    $("sendForm").scrollTop=0;
+    window.scrollTo(0,0);
     /* Only auto-focus with a mouse: on a phone the keyboard would cover
        the send buttons, which made sending look unresponsive. */
     if(window.matchMedia("(pointer: fine)").matches)
@@ -1114,8 +1079,6 @@
   $("sendBtn").addEventListener("click",showForm);
   $("swapBtn").addEventListener("click",showForm);
   $("cancelBtn").addEventListener("click",hideForm);
-  veil.addEventListener("click",function(e){ if(e.target===veil) hideForm(); });
-  document.addEventListener("keydown",function(e){ if(e.key==="Escape") hideForm(); });
   [els.fTo,els.fMsg,els.fFrom].forEach(function(input){
     /* Skip work during Chinese IME composition: updating the card and
        re-encoding the LINE link on every composition keystroke made
@@ -1124,13 +1087,6 @@
     input.addEventListener("compositionstart",function(){ composing=true; });
     input.addEventListener("compositionend",function(){ composing=false; readForm(); });
     input.addEventListener("input",function(){ if(!composing) readForm(); });
-    input.addEventListener("focus",function(){
-      /* After the keyboard settles, refit and bring the field into the
-         visible part of the sheet (sticky send buttons stay put). */
-      setTimeout(function(){ fitVeil();
-        try{ input.scrollIntoView({block:"nearest"}); }catch(e){}
-      },320);
-    });
   });
   Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(chip){
     chip.addEventListener("click",function(){
@@ -1167,7 +1123,6 @@
   resizeBg();
   var rzT=null;
   window.addEventListener("resize",function(){
-    fitVeil();
     clearTimeout(rzT);
     rzT=setTimeout(function(){
       /* The phone keyboard opening/closing fires resize; rebuilding the
@@ -1182,7 +1137,7 @@
     /* Freeze all canvas painting while the name form is open: the snow,
        fireworks, particle name and tree redraws (full-screen, with shadow
        blur) were competing with the keyboard and made typing lag.
-       The last frame stays up behind the form; motion resumes on close. */
+       Motion resumes when the card page comes back. */
     if(!document.body.classList.contains("form-open")){
       drawBg(t);
       if(document.body.classList.contains("open")){ drawName(t); drawTree(t); }
