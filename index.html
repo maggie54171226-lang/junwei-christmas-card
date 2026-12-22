@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="color-scheme" content="dark" />
 <link rel="icon" href="data:," />
 <title>君味聖誕卡</title>
@@ -190,9 +190,21 @@
   body.open .swap-link{display:none}
   /* No backdrop blur here: blurring over the constantly repainting canvas
      starved the phone GPU and made typing in the form lag. */
-  .veil{position:fixed;inset:0;background:rgba(3,14,9,.8);
-    display:none;align-items:flex-end;justify-content:center;z-index:30}
+  /* Top-anchored, sized to the *visual* viewport (JS sets height/top from
+     visualViewport): in LINE's in-app browser the keyboard overlays a
+     bottom sheet and fixed elements do not move up, so the form was
+     hidden behind the keyboard and overlapped it. Sitting at the top of
+     the visible area keeps every field and the send buttons above it. */
+  .veil{position:fixed;left:0;right:0;top:0;height:100dvh;background:rgba(3,14,9,.88);
+    display:none;align-items:flex-start;justify-content:center;z-index:30;
+    padding:calc(10px + env(safe-area-inset-top,0px)) 0 10px;overflow:hidden}
   .veil.show{display:flex}
+  /* Hide (not just pause) everything behind the form while typing: the
+     blurred panel + full-screen canvases were still being composited by
+     LINE's webview on every keystroke. */
+  body.form-open main,body.form-open #bg,body.form-open .aurora,body.form-open .moon,
+  body.form-open .rays,body.form-open .halo,body.form-open .santa,
+  body.form-open #muteBtn,body.form-open #soundHint{visibility:hidden!important}
   /* While the name form is open, freeze the decorative CSS animations so
      the keyboard / IME gets the phone's full attention. The canvas loop
      pauses itself in JS for the same reason. Everything resumes on close. */
@@ -201,23 +213,24 @@
   body.form-open .bulb,body.form-open .treat,body.form-open .cover-front::after,
   body.form-open #muteBtn.playing,body.form-open #soundHint.show{
     animation-play-state:paused!important}
-  .sheet{background:#fffaf0;color:#22392c;width:min(96vw,480px);max-height:92dvh;overflow:auto;
-    border-radius:22px 22px 0 0;padding:24px 22px calc(20px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
-    animation:rise .35s cubic-bezier(.2,.9,.3,1)}
-  @media(min-width:640px){.veil{align-items:center}.sheet{border-radius:22px}}
-  @keyframes rise{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
-  .sheet h2{margin:0 0 4px;font-size:27px;font-weight:900}
-  .sheet label{display:block;margin:18px 0 8px;font-size:17px;font-weight:900}
+  .sheet{background:#fffaf0;color:#22392c;width:min(96vw,480px);
+    max-height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+    border-radius:22px;padding:18px 20px 14px;
+    animation:rise .3s cubic-bezier(.2,.9,.3,1)}
+  @keyframes rise{from{transform:translateY(-18px);opacity:0}to{transform:none;opacity:1}}
+  .sheet h2{margin:0;font-size:24px;font-weight:900}
+  .sheet label{display:block;margin:13px 0 6px;font-size:16.5px;font-weight:900}
   .sheet label span{font-weight:500;color:#7a8a7f;font-size:14px}
   .sheet input{width:100%;font-family:inherit;font-size:19px;font-weight:500;color:#22392c;
-    padding:14px 16px;border:2px solid #b9c9bd;border-radius:14px;background:#fff;min-height:54px}
+    padding:11px 14px;border:2px solid #b9c9bd;border-radius:14px;background:#fff;min-height:50px;
+    scroll-margin-top:14px;scroll-margin-bottom:150px}
   .sheet input:focus{outline:none;border-color:#d9a93f;box-shadow:0 0 0 3px rgba(217,169,63,.3)}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
   .chip{border:2px solid #9db3a5;background:#fff;color:#2c4a3a;border-radius:999px;font-family:inherit;
     font-size:15px;font-weight:700;padding:10px 14px;cursor:pointer;min-height:44px}
   .chip:active{background:#fdf0d2;border-color:#d9a93f}
-  .sheet .fine{margin:16px 0 0;font-size:14px;line-height:1.7;color:#7a8a7f}
-  .send-actions{position:sticky;bottom:-1px;background:#fffaf0;margin-top:18px;padding:14px 0 6px;
+  .sheet .fine{margin:12px 0 0;font-size:13.5px;line-height:1.6;color:#7a8a7f}
+  .send-actions{position:sticky;bottom:-14px;background:#fffaf0;margin-top:14px;padding:12px 0 8px;
     box-shadow:0 -14px 20px -14px rgba(34,57,44,.35)}
   .send-actions .big-btn{margin-top:0}
   .line-btn{display:block;text-align:center;text-decoration:none;border-color:#0a7a3d;
@@ -996,7 +1009,7 @@
   /* Santa flyby */
   var santaEl=$("santa"), santaFlying=false;
   function flySanta(){
-    if(reduced || santaFlying) return;
+    if(reduced || santaFlying || document.body.classList.contains("form-open")) return;
     santaFlying=true;
     santaEl.classList.remove("now");
     void santaEl.offsetWidth;
@@ -1063,8 +1076,24 @@
     lineBtn.href="https://line.me/R/msg/text/?"+encodeURIComponent(shareText());
   }
   var pendingResize=false;
+  /* Keep the veil exactly over the visible area. When LINE's keyboard
+     opens, visualViewport shrinks (and may offset) while 100dvh / fixed
+     positioning do not follow, which left the sheet under the keyboard. */
+  function fitVeil(){
+    if(!veil.classList.contains("show")) return;
+    var vv=window.visualViewport;
+    if(vv){
+      veil.style.height=vv.height+"px";
+      veil.style.top=vv.offsetTop+"px";
+    }
+  }
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize",fitVeil);
+    window.visualViewport.addEventListener("scroll",fitVeil);
+  }
   function hideForm(){
     veil.classList.remove("show");
+    veil.style.height=""; veil.style.top="";
     document.body.classList.remove("form-open");
     if(pendingResize){
       pendingResize=false;
@@ -1075,6 +1104,8 @@
   function showForm(){
     apply(); readForm(); copied.classList.remove("show"); veil.classList.add("show");
     document.body.classList.add("form-open");
+    fitVeil();
+    $("sendForm").scrollTop=0;
     /* Only auto-focus with a mouse: on a phone the keyboard would cover
        the send buttons, which made sending look unresponsive. */
     if(window.matchMedia("(pointer: fine)").matches)
@@ -1086,7 +1117,20 @@
   veil.addEventListener("click",function(e){ if(e.target===veil) hideForm(); });
   document.addEventListener("keydown",function(e){ if(e.key==="Escape") hideForm(); });
   [els.fTo,els.fMsg,els.fFrom].forEach(function(input){
-    input.addEventListener("input",readForm);
+    /* Skip work during Chinese IME composition: updating the card and
+       re-encoding the LINE link on every composition keystroke made
+       typing stutter in LINE. Sync once when composition commits. */
+    var composing=false;
+    input.addEventListener("compositionstart",function(){ composing=true; });
+    input.addEventListener("compositionend",function(){ composing=false; readForm(); });
+    input.addEventListener("input",function(){ if(!composing) readForm(); });
+    input.addEventListener("focus",function(){
+      /* After the keyboard settles, refit and bring the field into the
+         visible part of the sheet (sticky send buttons stay put). */
+      setTimeout(function(){ fitVeil();
+        try{ input.scrollIntoView({block:"nearest"}); }catch(e){}
+      },320);
+    });
   });
   Array.prototype.forEach.call(document.querySelectorAll(".chip"),function(chip){
     chip.addEventListener("click",function(){
@@ -1123,6 +1167,7 @@
   resizeBg();
   var rzT=null;
   window.addEventListener("resize",function(){
+    fitVeil();
     clearTimeout(rzT);
     rzT=setTimeout(function(){
       /* The phone keyboard opening/closing fires resize; rebuilding the
